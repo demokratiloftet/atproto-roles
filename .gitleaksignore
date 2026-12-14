@@ -1,0 +1,2 @@
+# Synthetic atproto record key (TID) in a test fixture, not a secret.
+2ccbd0941294defe8f88449468547e6520f4273c:test/spaces.test.ts:generic-api-key:138

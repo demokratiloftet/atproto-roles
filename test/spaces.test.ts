@@ -135,7 +135,7 @@ describe("grantsFromSpaceRecords", () => {
   test("ignores extra fields such as rkey and valid", () => {
     const entry = {
       ...roleRecord({ subject: player, role: "player" }),
-      rkey: "3n4moxbwik225",
+      rkey: "3n4moxbwik225", // gitleaks:allow (synthetic record key)
       valid: true,
     };
     assert.deepEqual(grantsFromSpaceRecords([entry], mapping), [
