@@ -4,7 +4,7 @@ Instructions for AI agents and human contributors working in this repository.
 
 ## Scope
 
-- Own reusable role-based view and role-check code here.
+- Own reusable role-check code here.
 - Keep app UI, business decisions and deployment in consuming apps or other repos.
 - Do not add volleyball, school, church or any domain-specific logic to this library — that belongs in the consuming app.
 
