@@ -1,6 +1,6 @@
 {
-  "name": "atproto-roles-client",
-  "version": "0.1.0",
+  "name": "atproto-roles",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -17,21 +17,40 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "default": "./dist/client/index.js"
     }
   },
   "scripts": {
     "prepare": "pnpm build",
     "setup": "git config core.hooksPath .githooks && pnpm install",
     "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "pretest": "pnpm run build",
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.check.json",
     "check": "pnpm run format:check && pnpm run typecheck && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
     "prettier": "3.10.2",
+    "react": "19.3.1",
     "typescript": "7.0.2"
   },
   "packageManager": "pnpm@11.8.0"

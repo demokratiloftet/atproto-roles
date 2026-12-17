@@ -1,4 +1,4 @@
-# atproto-roles-client
+# atproto-roles
 
 Role checks for AT Protocol apps: `hasRole()`, on the server or in the browser. It turns what an app has already verified (signed attestations from
 `atproto-attestations`, and members and role records read from a
@@ -13,7 +13,7 @@ After `git clone`, run `pnpm setup` once. It turns on the Git hooks and installs
 The package is not published to a registry. Apps install it from Git, pinned to a commit:
 
 ```json
-"atproto-roles-client": "github:demokratiloftet/atproto-roles-client#<commit sha>"
+"atproto-roles": "github:demokratiloftet/atproto-roles#<commit sha>"
 ```
 
 `dist/` is not in Git. When pnpm installs the package, it runs `prepare`, which builds `dist/`.
@@ -22,24 +22,25 @@ pnpm only runs it for packages the app allows, so add the package to `allowBuild
 
 ```yaml
 allowBuilds:
-  atproto-roles-client@https://codeload.github.com/demokratiloftet/atproto-roles-client/tar.gz/<commit sha>: true
+  atproto-roles@https://codeload.github.com/demokratiloftet/atproto-roles/tar.gz/<commit sha>: true
 ```
 
 To upgrade, change the sha in both places and run `pnpm install`.
 
 ## What it contains
 
-One entry point, `atproto-roles-client`, with types and pure functions that run anywhere. It has
-no runtime dependencies. The source is in `src/shared/`, following the layout of the other
-toolkit libraries, so a browser or server entry point can be added next to it when an app needs
-one.
+Three entry points:
+
+- **`atproto-roles`** — types and pure functions that run anywhere (`hasRole`, `grantsFromAttestations`, `grantsFromSpaceMembers`, …). No runtime dependencies.
+- **`atproto-roles/server`** — `createGrantsHandler(source)` for serving grants from a Node HTTP endpoint. Uses only Node builtins.
+- **`atproto-roles/client`** — `useGrants()` React hook. React is an optional peer dep; only needed when importing this subpath.
 
 ## Checking a role
 
 `hasRole()` answers whether an account holds a role among grants the app has already verified. Signature checks stay in `atproto-attestations`.
 
 ```ts
-import { hasRole } from "atproto-roles-client";
+import { hasRole } from "atproto-roles";
 
 const allowed = hasRole(grants, {
   subject: "did:plc:example",
@@ -59,7 +60,7 @@ Anything a server must protect has to be checked on the server.
 `atproto-attestations`, verify each record there, then map the results:
 
 ```ts
-import { grantsFromAttestations, hasRole } from "atproto-roles-client";
+import { grantsFromAttestations, hasRole } from "atproto-roles";
 
 // results: the verifier's output, one per attestation record
 const grants = grantsFromAttestations(results, {
@@ -85,7 +86,7 @@ import {
   grantsFromAttestations,
   grantsFromSpaceMembers,
   grantsFromSpaceRecords,
-} from "atproto-roles-client";
+} from "atproto-roles";
 
 const space = "at:space/did:plc:organiser/org.example.tournament/cup-2027";
 
@@ -126,7 +127,7 @@ record }`; other fields are ignored). This package does no I/O and does not depe
 ## Reverse lookups
 
 ```ts
-import { rolesOf, subjectsWithRole } from "atproto-roles-client";
+import { rolesOf, subjectsWithRole } from "atproto-roles";
 
 // Who may post in fjord right now? E.g. whose records a feed should read.
 subjectsWithRole(grants, { role: "coach", scope: "fjord" });
@@ -137,3 +138,36 @@ rolesOf(grants, "did:plc:example"); // [{ role: "coach", scope: "fjord" }]
 
 Both use `hasRole()` for every decision, so matching and expiry rules are the
 same. Each subject or (role, scope) pair is listed once, in first-seen order.
+
+## Serving grants over HTTP
+
+For apps that want to send grants to the browser, `atproto-roles/server` offers a Node HTTP handler. The caller supplies a `GrantsSource` (how to produce grants for a DID — env map, attestation lookup, OIDC claims, anything) and a way to resolve the subject from the request:
+
+```ts
+import { createGrantsHandler } from "atproto-roles/server";
+
+const handler = createGrantsHandler({
+  getSubject: (req) => auth.service.current(req)?.did,
+  source: (did) => pilotGrantsSource(did),
+});
+
+// mount wherever: GET /api/me/grants, /auth/grants, etc.
+if (url.pathname === "/api/me/grants" && method === "GET") {
+  await handler(req, res);
+  return;
+}
+```
+
+Responds `200 { grants }` on success, `401` for unauthenticated, `500` on source failure.
+
+## Fetching grants in the browser
+
+```ts
+import { useGrants } from "atproto-roles/client";
+import { hasRole } from "atproto-roles";
+
+const { grants, loading } = useGrants(); // defaults to /api/me/grants
+const canAdmin = hasRole(grants ?? [], { subject: did, role: "arrangor" });
+```
+
+Hits the endpoint on mount, returns `{ grants, loading, error }`. Server authorization must still re-check; this hook only drives what the browser renders.
