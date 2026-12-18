@@ -68,3 +68,6 @@ function send(res: ServerResponse, status: number, body: unknown): void {
   });
   res.end(JSON.stringify(body));
 }
+
+export { envGrantsSource, type EnvGrantsOptions } from "./env-grants.ts";
+export { requireRole } from "./require-role.ts";
